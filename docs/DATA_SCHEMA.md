@@ -73,9 +73,7 @@ Ce document décrit la structure complète de tous les fichiers de données util
     "B": true,
     "C/CS": true,
     "C/CI": true,
-    "Morning": true,
-    "Premium/CS": false,
-    "Premium/CI": false
+    "Morning": true
   }
 }
 ```
@@ -297,7 +295,7 @@ username_last_connected
 **Types de données**:
 - **Stagiaire**: string (noms complets)
 - **Niveau**: string enum (A0, A0/A0+, Pré-A1, etc.)
-- **Ecole**: string enum (A, B, C/CS, C/CI, Morning, Premium/CS, Premium/CI)
+- **Ecole**: string enum (A, B, C/CS, C/CI, Morning)
 - **Classe**: string (numéros de salle)
 - **Dates**: datetime Excel (converties automatiquement)
 - **Cours**: string ("Cours standard", "Cours intensifs", "Morning")
@@ -346,8 +344,6 @@ SCHOOL_FILE_MAPPING = {
     "ECOLE_C_cours_standard.xlsx": "ECOLE_C_cours_standard",
     "ECOLE_C_cours_intensif.xlsx": "ECOLE_C_cours_intensif",
     "MORNING.xlsx": "MORNING",
-    "ECOLE_PREMIUM_cours_standard.xlsx": "ECOLE_PREMIUM_cours_standard",
-    "ECOLE_PREMIUM_cours_intensifs.xlsx": "ECOLE_PREMIUM_cours_intensifs",
 }
 ```
 

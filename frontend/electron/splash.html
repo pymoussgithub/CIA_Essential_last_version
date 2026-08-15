@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cia Essentiel</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1E3A5F 0%, #2c5282 100%);
+      color: #fff;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    .title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 13px;
+      opacity: 0.75;
+      text-align: center;
+    }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .status {
+      font-size: 12px;
+      opacity: 0.85;
+      text-align: center;
+      min-height: 1.2em;
+    }
+    .progress-track {
+      width: 70%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar {
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 999px;
+      animation: slide 1.4s ease-in-out infinite;
+    }
+    @keyframes slide {
+      0%   { left: -40%; }
+      50%  { left: 50%; }
+      100% { left: 110%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">Cia Essentiel</div>
+    <div class="spinner"></div>
+    <div class="progress-track"><div class="progress-bar"></div></div>
+    <div class="status" id="status">Démarrage en cours…</div>
+    <div class="subtitle">Préparation de l'application, merci de patienter</div>
+  </div>
+
+  <script>
+    // Cycle through reassuring status messages while the backend boots.
+    const messages = [
+      "Démarrage en cours…",
+      "Initialisation du moteur…",
+      "Chargement des données…",
+      "Préparation de l'interface…",
+      "Encore un instant…"
+    ];
+    let i = 0;
+    const el = document.getElementById('status');
+    setInterval(() => {
+      i = (i + 1) % messages.length;
+      el.textContent = messages[i];
+    }, 2200);
+  </script>
+</body>
+</html>

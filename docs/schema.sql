@@ -189,9 +189,7 @@ INSERT INTO ecoles (nom, cle, couleur, bg_couleur, type_cours) VALUES
     ('École B',             'ecole_b',                       '#10b981', '#f0fdf4', 'standard'),
     ('École C/CS',          'ECOLE_C_cours_standard',        '#f59e0b', '#fffbeb', 'standard'),
     ('École C/CI',          'ECOLE_C_cours_intensif',        '#8b5cf6', '#f3e8ff', 'intensif'),
-    ('Morning',             'MORNING',                       '#ef4444', '#fef2f2', 'standard'),
-    ('Premium/CS',          'ECOLE_PREMIUM_cours_standard',  '#06b6d4', '#ecfeff', 'standard'),
-    ('Premium/CI',          'ECOLE_PREMIUM_cours_intensifs', '#f97316', '#fff7ed', 'intensif');
+    ('Morning',             'MORNING',                       '#ef4444', '#fef2f2', 'standard');
 
 -- Niveaux pédagogiques
 INSERT INTO niveaux (code, libelle, couleur_bg) VALUES
@@ -227,6 +225,4 @@ INSERT INTO preferences (cle, valeur) VALUES
     ('filtre_ecole_B',          'true'),
     ('filtre_ecole_C_CS',       'true'),
     ('filtre_ecole_C_CI',       'true'),
-    ('filtre_ecole_Morning',    'true'),
-    ('filtre_ecole_Premium_CS', 'false'),
-    ('filtre_ecole_Premium_CI', 'false');
+    ('filtre_ecole_Morning',    'true');

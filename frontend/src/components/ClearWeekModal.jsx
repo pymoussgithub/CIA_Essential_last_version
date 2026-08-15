@@ -6,6 +6,11 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
   const [selectedSemaineId, setSelectedSemaineId] = useState(currentSemaine?.id || '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
+  const selectedSemaine = semaines.find(
+    s => String(s.id) === String(selectedSemaineId)
+  )
 
   // Load semaines list when modal opens
   useEffect(() => {
@@ -13,6 +18,7 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
       loadSemaines()
       setSelectedSemaineId(currentSemaine?.id || '')
       setError(null)
+      setConfirmOpen(false)
     }
   }, [isOpen, currentSemaine])
 
@@ -26,6 +32,11 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
       console.error('Erreur chargement semaines:', err)
       setError('Erreur lors du chargement des semaines')
     }
+  }
+
+  const handleRequestClear = () => {
+    if (!selectedSemaineId || loading) return
+    setConfirmOpen(true)
   }
 
   const handleClearWeek = async () => {
@@ -60,7 +71,7 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
 
   return (
     <>
-      {/* Overlay */}
+      {/* Overlay + Modal */}
       <div
         onClick={onClose}
         style={{
@@ -71,18 +82,12 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
           alignItems: 'center',
           justifyContent: 'center'
         }}
-      />
-
-      {/* Modal */}
-      <div style={{
-        position: 'fixed',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
+      >
+      <div onClick={e => e.stopPropagation()} style={{
+        position: 'relative',
         background: 'white',
         borderRadius: '12px',
         boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-        zIndex: 1001,
         width: '90%',
         maxWidth: '500px',
         padding: '24px'
@@ -197,7 +202,7 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
             Annuler
           </button>
           <button
-            onClick={handleClearWeek}
+            onClick={handleRequestClear}
             disabled={loading || !selectedSemaineId}
             style={{
               padding: '10px 20px',
@@ -213,6 +218,112 @@ export default function ClearWeekModal({ isOpen, onClose, currentSemaine, onSucc
             {loading ? 'Suppression...' : '🗑️ Vider la semaine'}
           </button>
         </div>
+
+        {confirmOpen && selectedSemaineId && (
+          <>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'rgba(15, 20, 40, 0.5)',
+                borderRadius: '12px',
+                zIndex: 1,
+              }}
+              onClick={() => !loading && setConfirmOpen(false)}
+            />
+            <div
+              role="alertdialog"
+              aria-label="Confirmer le vidage de la semaine"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 2,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '16px',
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div style={{
+                width: '100%',
+                maxWidth: '380px',
+                background: 'white',
+                borderRadius: '10px',
+                boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)',
+                padding: '22px 24px',
+              }}>
+                <div style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: '#dc2626',
+                  marginBottom: '10px',
+                }}>
+                  Confirmer la suppression
+                </div>
+                <p style={{
+                  fontSize: '13px',
+                  color: '#64748b',
+                  lineHeight: 1.55,
+                  margin: '0 0 12px 0',
+                }}>
+                  Êtes-vous sûr de vouloir vider la semaine{' '}
+                  <strong style={{ color: '#1e293b' }}>
+                    {selectedSemaine?.libelle || 'sélectionnée'}
+                  </strong>
+                  ?
+                </p>
+                <p style={{
+                  fontSize: '12px',
+                  color: '#94a3b8',
+                  lineHeight: 1.5,
+                  margin: '0 0 20px 0',
+                }}>
+                  Tous les élèves et toutes les classes de cette semaine seront supprimés.
+                  L&apos;import Matrix sera réinitialisé. Cette action est{' '}
+                  <strong style={{ color: '#dc2626' }}>irréversible</strong>.
+                </p>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={() => !loading && setConfirmOpen(false)}
+                    disabled={loading}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #d1d5db',
+                      background: 'white',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: loading ? 'not-allowed' : 'pointer',
+                      color: '#374151',
+                    }}
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearWeek}
+                    disabled={loading}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: loading ? '#fca5a5' : '#dc2626',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: loading ? 'not-allowed' : 'pointer',
+                      color: 'white',
+                    }}
+                  >
+                    {loading ? 'Suppression...' : 'Supprimer'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
       </div>
     </>
   )

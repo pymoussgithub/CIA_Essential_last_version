@@ -37,7 +37,7 @@ La fenêtre qui s'ouvre quand on clique sur le bouton détails d'une école ou s
 Une petite fenêtre popup qui apparaît quand on clique sur "+ Classe". Elle contient un formulaire simple avec deux champs : le numéro de la salle et le niveau de la classe. Après validation, elle crée la nouvelle classe dans le fichier Excel de l'école appropriée.
 
 ### ecoles.py - Génération des fichiers écoles
-Un script utilitaire qui crée les 5 fichiers Excel vides pour les différentes écoles (École C standard, École C intensif, Morning, Premium standard, Premium intensif). Chaque fichier a une structure prédéfinie avec des colonnes pour les classes, niveaux, intervenants, etc.
+Un script utilitaire qui crée les fichiers Excel vides pour les écoles (A, B, C/CS, C/CI, Morning). Chaque fichier a une structure prédéfinie avec des colonnes pour les classes, niveaux, intervenants, etc.
 
 ### emargement.py - Suivi des présences professeurs
 Une grande fenêtre qui s'ouvre quand on clique sur "Émargement" dans le menu d'actions. Elle affiche tous les professeurs de la semaine sous forme de cartes, avec pour chaque professeur des boutons pour chaque jour de la semaine (Lundi à Vendredi). On peut cliquer sur ces boutons pour marquer la présence ou absence. En bas, il y a des boutons pour exporter en Excel ou générer des PDFs individuels.

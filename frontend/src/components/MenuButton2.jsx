@@ -8,11 +8,13 @@ import React, { useState, useRef, useEffect } from 'react'
  * • Items avec icônes, hover bleu, badges
  *
  * Props:
- *   items  : [{ label, icon, hoverColor, onClick, badge? }]
+ *   items  : [{ label, icon, onClick, badge?, destructive?, disabled?, comingSoon? } | { type: 'separator' }]
  *   align  : 'right' | 'left'  (défaut: 'right')
- *   stats  : objet stats pour les badges dynamiques
+ *   stats  : objet stats pour les badges dynamiques (badge MATRIX sur le 1er item)
+ *   title  : titre du panneau latéral (défaut: 'Menu')
+ *   showMatrixBadge : afficher le badge MATRIX sur le 1er item (défaut: true)
  */
-function MenuDropdown({ items = [], align = 'right', stats }) {
+function MenuDropdown({ items = [], align = 'right', stats, title = 'Menu', showMatrixBadge = true }) {
   const [isOpen, setIsOpen]        = useState(false)
   const [hoveredIndex, setHovered] = useState(null)
   const ref = useRef(null)
@@ -29,13 +31,14 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
   }, [])
 
   const handleSelect = (item) => {
+    if (item.disabled && !item.comingSoon) return
     setIsOpen(false)
     setHovered(null)
     if (item.onClick) item.onClick()
   }
 
   return (
-    <>
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
       {/* ── Overlay sombre ── */}
       {isOpen && (
         <div
@@ -54,7 +57,7 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
         onClick={() => setIsOpen(o => !o)}
         title="Menu"
         style={{
-          backgroundColor: '#374151',
+          backgroundColor: '#3b5bdb',
           color: '#ffffff',
           border: 'none',
           borderRadius: '8px',
@@ -70,10 +73,10 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
           height: '32px'
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.backgroundColor = '#4b5563'
+          e.currentTarget.style.backgroundColor = '#4b6ad8'
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.backgroundColor = '#374151'
+          e.currentTarget.style.backgroundColor = '#3b5bdb'
         }}
       >
         ☰
@@ -111,7 +114,7 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
             textTransform: 'uppercase',
             letterSpacing: '0.025em',
           }}>
-            Menu
+            {title}
           </h3>
           <button
             onClick={() => setIsOpen(false)}
@@ -140,41 +143,52 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
         </div>
 
         {/* Liste des items */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-          {items.map((item, i) => {
-            const isHovered = hoveredIndex === i
-            const isFirstItem = i === 0
+        {(() => {
+          const sepIndex = items.findIndex((it) => it.type === 'separator')
+          const mainItems = sepIndex >= 0 ? items.slice(0, sepIndex) : items
+          const bottomItems = sepIndex >= 0 ? items.slice(sepIndex + 1) : []
+          const firstActionIndex = items.findIndex((it) => it.type !== 'separator')
+
+          const renderMenuItem = (item, i, globalIndex, isLastInSection) => {
+            const isMuted = item.disabled || item.comingSoon
+            const isHovered = hoveredIndex === globalIndex && !isMuted
+            const isFirstItem = showMatrixBadge && globalIndex === firstActionIndex
+            const showMatrix = isFirstItem
 
             return (
-              <div
-                key={i}
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                }}
-              >
+              <div key={globalIndex} style={{ position: 'relative', width: '100%' }}>
                 <button
+                  type="button"
                   onClick={() => handleSelect(item)}
-                  onMouseEnter={() => setHovered(i)}
+                  onMouseEnter={() => !isMuted && setHovered(globalIndex)}
                   onMouseLeave={() => setHovered(null)}
+                  disabled={item.disabled && !item.comingSoon}
                   style={{
                     width: '100%',
                     padding: '14px 20px',
-                    backgroundColor: isHovered ? (item.destructive ? '#dc2626' : '#3b82f6') : 'transparent',
+                    backgroundColor: isMuted
+                      ? 'transparent'
+                      : isHovered
+                        ? (item.destructive ? '#dc2626' : '#3b82f6')
+                        : 'transparent',
                     border: 'none',
-                    borderBottom: i < items.length - 1 ? '1px solid #f3f4f6' : 'none',
-                    cursor: 'pointer',
+                    borderBottom: isLastInSection ? 'none' : '1px solid #f3f4f6',
+                    cursor: isMuted ? 'pointer' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '14px',
                     fontSize: '14px',
-                    color: isHovered ? '#ffffff' : (item.destructive ? '#dc2626' : '#374151'),
+                    color: isMuted
+                      ? '#9ca3af'
+                      : isHovered
+                        ? '#ffffff'
+                        : (item.destructive ? '#dc2626' : '#374151'),
                     fontWeight: isHovered ? '600' : '400',
                     textAlign: 'left',
                     transition: 'all 0.15s ease',
+                    opacity: isMuted ? 0.55 : 1,
                   }}
                 >
-                  {/* Icône */}
                   {item.icon && (
                     <span style={{
                       fontSize: '18px',
@@ -186,64 +200,48 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
                       {item.icon}
                     </span>
                   )}
-
-                  {/* Label */}
                   <span style={{ flex: 1 }}>{item.label}</span>
-
-                  {/* Espace réservé pour le badge/bouton MATRIX */}
-                  <div style={{
-                    width: isFirstItem ? '70px' : '24px',
-                    height: '24px',
-                    flexShrink: 0
-                  }} />
+                  <div style={{ width: showMatrix ? '70px' : '24px', height: '24px', flexShrink: 0 }} />
                 </button>
 
-                {/* Bouton MATRIX positionné absolument pour le premier item */}
-                {isFirstItem && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      right: '20px',
-                      transform: 'translateY(-50%)',
-                      zIndex: 1,
-                    }}
-                  >
-                    <div
-                      style={{
-                        backgroundColor: stats?.total_eleves === 0 ? '#dc2626' : '#15803d',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '50px',
-                        padding: '4px 10px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        pointerEvents: 'none', // Désactive les interactions car c'est juste un indicateur
-                      }}
-                    >
+                {showMatrix && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '20px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}>
+                    <div style={{
+                      backgroundColor: stats?.total_eleves === 0 ? '#dc2626' : '#15803d',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50px',
+                      padding: '4px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '3px',
+                      pointerEvents: 'none',
+                    }}>
                       <span style={{
                         color: stats?.total_eleves === 0 ? '#fca5a5' : '#86efac',
-                        fontSize: '12px'
+                        fontSize: '12px',
                       }}>●</span>
                       MATRIX
                     </div>
                   </div>
                 )}
 
-                {/* Badge pour les autres items */}
                 {!isFirstItem && item.badge != null && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      right: '20px',
-                      transform: 'translateY(-50%)',
-                      zIndex: 1,
-                    }}
-                  >
+                  <div style={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '20px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}>
                     <span style={{
                       minWidth: '24px',
                       height: '22px',
@@ -265,10 +263,31 @@ function MenuDropdown({ items = [], align = 'right', stats }) {
                 )}
               </div>
             )
-          })}
-        </div>
+          }
+
+          let globalIdx = 0
+
+          return (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
+                {mainItems.map((item, i) => {
+                  const idx = globalIdx++
+                  return renderMenuItem(item, i, idx, i < mainItems.length - 1)
+                })}
+              </div>
+              {bottomItems.length > 0 && (
+                <div style={{ flexShrink: 0, borderTop: '1px solid #e5e7eb', paddingBottom: '8px' }}>
+                  {bottomItems.map((item, i) => {
+                    const idx = globalIdx++
+                    return renderMenuItem(item, i, idx, i < bottomItems.length - 1)
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })()}
       </div>
-    </>
+    </div>
   )
 }
 

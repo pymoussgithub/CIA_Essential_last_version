@@ -140,10 +140,10 @@ Statut = "ARCHIVÉ" | "Complet" | "{Jours_présents}/5 jours"
 
 ### Contraintes Techniques
 
-**Règle : Limitation à 7 écoles**
-- **Description** : Maximum 7 écoles supportées (A, B, C/CS, C/CI, Morning, Premium/CS, Premium/CI)
+**Règle : Limitation à 8 écoles**
+- **Description** : 5 écoles supportées (A, B, C/CS, C/CI, Morning)
 - **Implémentation** : Dictionnaire `SCHOOL_COLORS` limité
-- **Conséquence** : Filtres d'école limités à ces 7 valeurs
+- **Conséquence** : Filtres d'école limités à ces 8 valeurs
 
 **Règle : Maximum 5 jours de présence**
 - **Description** : Le suivi de présence est limité aux jours ouvrés (lundi-vendredi)

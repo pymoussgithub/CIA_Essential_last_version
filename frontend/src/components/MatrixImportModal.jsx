@@ -1,13 +1,31 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { colors, fonts, radius, spacing, shadows, transitions } from '../theme'
 import { API_URL } from '../config'
 
-function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
+/** Message utilisateur quand la base SQLite n'est pas alignée avec l'app (ex. après une mise à jour). */
+function formatMatrixImportError(detail) {
+  const raw = String(detail || '').trim()
+  if (/foreign key constraint failed/i.test(raw)) {
+    return (
+      'La base de données n\'est pas synchronisée avec l\'application. ' +
+      'Fermez complètement le logiciel (fenêtre principale et icône dans la barre des tâches si besoin), ' +
+      'relancez-le, puis réessayez l\'import Matrix.'
+    )
+  }
+  return raw || 'Une erreur est survenue lors de l\'importation'
+}
+
+function MatrixImportModal({ isOpen, onClose, semaine, onSuccess, currentElevesCount = 0 }) {
   const [step, setStep] = useState('confirm') // 'confirm' | 'uploading' | 'processing' | 'success' | 'error'
   const [selectedFile, setSelectedFile] = useState(null)
   const [error, setError] = useState(null)
   const [importResult, setImportResult] = useState(null)
+  const [importMode, setImportMode] = useState(null) // 'add' | 'reset'
   const fileInputRef = useRef(null)
+
+  useEffect(() => {
+    if (isOpen) console.log('[MatrixImportModal] currentElevesCount:', currentElevesCount)
+  }, [isOpen])
 
   const handleFileSelect = () => {
     fileInputRef.current?.click()
@@ -40,6 +58,11 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
       return
     }
 
+    if (currentElevesCount > 0 && !importMode) {
+      setError('Veuillez sélectionner un mode d\'import')
+      return
+    }
+
     setStep('uploading')
     setError(null)
 
@@ -53,11 +76,19 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
       const response = await fetch(`${API_URL}/semaines/${semaine.id}/import-matrix`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file_base64: base64 })
+        body: JSON.stringify({
+          file_base64: base64,
+          mode: importMode ?? 'add'  // 'add' or 'reset'
+        })
       })
 
       if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status}`)
+        let detail = `Erreur HTTP: ${response.status}`
+        try {
+          const errBody = await response.json()
+          if (errBody?.detail) detail = typeof errBody.detail === 'string' ? errBody.detail : JSON.stringify(errBody.detail)
+        } catch { /* ignore */ }
+        throw new Error(formatMatrixImportError(detail))
       }
 
       const result = await response.json()
@@ -66,7 +97,7 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
 
     } catch (err) {
       console.error('Erreur lors de l\'import:', err)
-      setError(err.message || 'Une erreur est survenue lors de l\'importation')
+      setError(formatMatrixImportError(err.message))
       setStep('error')
     }
   }
@@ -76,6 +107,7 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
     setError(null)
     setSelectedFile(null)
     setImportResult(null)
+    setImportMode(null)
   }
 
   const handleCancel = () => {
@@ -88,6 +120,7 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
     setError(null)
     setSelectedFile(null)
     setImportResult(null)
+    setImportMode(null)
     onClose()
   }
 
@@ -161,41 +194,160 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
         }}>
           {step === 'confirm' && (
             <div>
-              <div style={{
-                backgroundColor: colors.successBg,
-                border: `1px solid ${colors.success}`,
-                borderRadius: radius.medium,
-                padding: spacing.lg,
-                marginBottom: spacing.lg
-              }}>
+              {/* Info banner - different based on nb_eleves */}
+              {currentElevesCount > 0 ? (
                 <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: spacing.sm,
-                  marginBottom: spacing.sm
+                  backgroundColor: '#fef3c7',
+                  border: '1px solid #d97706',
+                  borderRadius: radius.medium,
+                  padding: spacing.lg,
+                  marginBottom: spacing.lg
                 }}>
-                  <span style={{ fontSize: '20px' }}>ℹ️</span>
-                  <span style={{
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: spacing.sm,
                     fontSize: fonts.sizes.medium,
                     fontWeight: fonts.weights.bold,
-                    color: colors.success
+                    color: '#92400e'
                   }}>
-                    Informations importantes
-                  </span>
+                    📦 {currentElevesCount} élèves déjà présents pour cette semaine
+                  </div>
                 </div>
-                <ul style={{
-                  margin: 0,
-                  paddingLeft: spacing.lg,
-                  fontSize: fonts.sizes.normal,
-                  color: colors.textSecondary,
-                  lineHeight: '1.5'
+              ) : (
+                <div style={{
+                  backgroundColor: colors.successBg,
+                  border: `1px solid ${colors.success}`,
+                  borderRadius: radius.medium,
+                  padding: spacing.lg,
+                  marginBottom: spacing.lg
                 }}>
-                  <li>Les élèves existants seront mis à jour</li>
-                  <li>Les nouveaux élèves seront ajoutés à la semaine</li>
-                  <li>Le fichier doit être au format Excel (.xlsx ou .xls)</li>
-                  <li>Cette action ne peut pas être annulée</li>
-                </ul>
-              </div>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: spacing.sm,
+                    marginBottom: spacing.sm
+                  }}>
+                    <span style={{ fontSize: '20px' }}>ℹ️</span>
+                    <span style={{
+                      fontSize: fonts.sizes.medium,
+                      fontWeight: fonts.weights.bold,
+                      color: colors.success
+                    }}>
+                      Aucun élève importé pour cette semaine
+                    </span>
+                  </div>
+                  <div style={{
+                    fontSize: fonts.sizes.normal,
+                    color: colors.textSecondary
+                  }}>
+                    Les élèves du fichier Matrix seront ajoutés automatiquement.
+                  </div>
+                </div>
+              )}
+
+              {/* Mode selector - only show if nb_eleves > 0 */}
+              {currentElevesCount > 0 && (
+                <div style={{ marginBottom: spacing.lg }}>
+                  <label style={{
+                    display: 'block',
+                    fontSize: fonts.sizes.normal,
+                    fontWeight: fonts.weights.bold,
+                    color: colors.textPrimary,
+                    marginBottom: spacing.md
+                  }}>
+                    Choisir le mode d'import
+                  </label>
+
+                  <div style={{
+                    display: 'flex',
+                    gap: '12px',
+                    marginBottom: spacing.lg
+                  }}>
+                    {/* Option A - Add/Update */}
+                    <div
+                      onClick={() => setImportMode('add')}
+                      style={{
+                        flex: 1,
+                        border: `2px solid ${importMode === 'add' ? colors.accent : '#cbd5e1'}`,
+                        borderRadius: '10px',
+                        padding: '14px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        backgroundColor: importMode === 'add' ? '#eff6ff' : 'white'
+                      }}
+                    >
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: spacing.sm,
+                        marginBottom: spacing.sm
+                      }}>
+                        <span style={{ fontSize: '28px' }}>➕</span>
+                        <span style={{
+                          fontSize: fonts.sizes.medium,
+                          fontWeight: fonts.weights.bold,
+                          color: importMode === 'add' ? colors.accent : colors.textPrimary
+                        }}>
+                          Ajouter / Mettre à jour
+                        </span>
+                      </div>
+                      <div style={{
+                        fontSize: fonts.sizes.small,
+                        color: colors.textSecondary,
+                        lineHeight: '1.4'
+                      }}>
+                        Les nouveaux élèves seront ajoutés. Les élèves existants auront leurs infos mises à jour si elles ont changé.
+                      </div>
+                    </div>
+
+                    {/* Option B - Reset */}
+                    <div
+                      onClick={() => setImportMode('reset')}
+                      style={{
+                        flex: 1,
+                        border: `2px solid ${importMode === 'reset' ? colors.error : '#cbd5e1'}`,
+                        borderRadius: '10px',
+                        padding: '14px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        backgroundColor: importMode === 'reset' ? '#fef2f2' : 'white'
+                      }}
+                    >
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: spacing.sm,
+                        marginBottom: spacing.sm
+                      }}>
+                        <span style={{ fontSize: '28px' }}>🔄</span>
+                        <span style={{
+                          fontSize: fonts.sizes.medium,
+                          fontWeight: fonts.weights.bold,
+                          color: importMode === 'reset' ? colors.error : colors.textPrimary
+                        }}>
+                          Réinitialiser et réimporter
+                        </span>
+                      </div>
+                      <div style={{
+                        fontSize: fonts.sizes.small,
+                        color: colors.textSecondary,
+                        lineHeight: '1.4',
+                        marginBottom: spacing.sm
+                      }}>
+                        Tous les élèves et classes de cette semaine seront supprimés avant l'import. Repart de zéro.
+                      </div>
+                      <div style={{
+                        fontSize: fonts.sizes.small,
+                        color: colors.error,
+                        fontWeight: fonts.weights.bold
+                      }}>
+                        ⚠️ Action irréversible
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* File Selection */}
               <div style={{ marginBottom: spacing.lg }}>
@@ -357,7 +509,10 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
                 color: colors.textSecondary,
                 marginBottom: spacing.lg
               }}>
-                {importResult.inserted} élèves importés pour la semaine {semaine.libelle}
+                {importMode === 'reset'
+                  ? `${importResult.inserted} élèves importés (semaine réinitialisée)`
+                  : `${importResult.inserted} élèves ajoutés ou mis à jour`
+                }
               </div>
             </div>
           )}
@@ -427,23 +582,23 @@ function MatrixImportModal({ isOpen, onClose, semaine, onSuccess }) {
               </button>
               <button
                 onClick={handleConfirmImport}
-                disabled={!selectedFile}
+                disabled={currentElevesCount > 0 ? (!selectedFile || !importMode) : !selectedFile}
                 style={{
                   padding: `${spacing.sm} ${spacing.lg}`,
-                  backgroundColor: selectedFile ? colors.accent : colors.grey,
+                  backgroundColor: (currentElevesCount > 0 ? (selectedFile && importMode) : selectedFile) ? colors.accent : colors.grey,
                   border: 'none',
                   borderRadius: radius.medium,
-                  cursor: selectedFile ? 'pointer' : 'not-allowed',
+                  cursor: (currentElevesCount > 0 ? (selectedFile && importMode) : selectedFile) ? 'pointer' : 'not-allowed',
                   fontSize: fonts.sizes.normal,
                   fontWeight: fonts.weights.bold,
                   color: 'white',
                   transition: transitions.fast
                 }}
                 onMouseEnter={(e) => {
-                  if (selectedFile) e.target.style.backgroundColor = '#1d4ed8'
+                  if ((currentElevesCount > 0 ? (selectedFile && importMode) : selectedFile)) e.target.style.backgroundColor = '#1d4ed8'
                 }}
                 onMouseLeave={(e) => {
-                  if (selectedFile) e.target.style.backgroundColor = colors.accent
+                  if ((currentElevesCount > 0 ? (selectedFile && importMode) : selectedFile)) e.target.style.backgroundColor = colors.accent
                 }}
               >
                 Importer

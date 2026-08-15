@@ -61,8 +61,6 @@ SCHOOL_COLORS = {
     "ECOLE_C_cours_standard":       "#f59e0b",  # Ambre
     "ECOLE_C_cours_intensif":       "#8b5cf6",  # Violet
     "MORNING":                      "#ef4444",  # Rouge
-    "ECOLE_PREMIUM_cours_standard": "#06b6d4",  # Cyan
-    "ECOLE_PREMIUM_cours_intensifs":"#f97316",  # Orange
 }
 ```
 

@@ -1,16 +1,35 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { colors, fonts, spacing, radius } from '../theme'
 import { API_URL } from '../config'
 import Logo from './Logo'
+import { requestAppQuit } from '../utils/appQuit'
+import { filterSemainesPourAffichage, loadFiltresSemaines } from '../utils/filtresSemaines'
 
-function Sidebar({ semaineActive, onSemaineSelect }) {
+function Sidebar({ semaineActive, onSemaineSelect, refreshKey = 0, filtresSemaines }) {
   const [semaines, setSemaines] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [filtres, setFiltres] = useState(() => filtresSemaines || loadFiltresSemaines())
+  const scrollContainerRef = useRef(null)
+  const activeButtonRef = useRef(null)
+
+  useEffect(() => {
+    setFiltres(filtresSemaines || loadFiltresSemaines())
+  }, [filtresSemaines, refreshKey])
 
   useEffect(() => {
     fetchSemaines()
-  }, [])
+  }, [refreshKey])
+
+  useEffect(() => {
+    if (loading || !semaineActive?.id) return
+    const btn = activeButtonRef.current
+    const container = scrollContainerRef.current
+    if (!btn || !container) return
+    requestAnimationFrame(() => {
+      btn.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+    })
+  }, [semaineActive?.id, loading, filtres, refreshKey, semaines])
 
   const fetchSemaines = async () => {
     try {
@@ -31,13 +50,11 @@ function Sidebar({ semaineActive, onSemaineSelect }) {
   }
 
   const handleQuit = () => {
-    if (window.confirm('Voulez-vous vraiment quitter l\'application ?')) {
-      window.close()
-    }
+    requestAppQuit()
   }
 
   const sidebarStyle = {
-    width: '220px',
+    width: '150px',
     backgroundColor: colors.pageBg,
     padding: '8px',
     display: 'flex',
@@ -73,13 +90,20 @@ function Sidebar({ semaineActive, onSemaineSelect }) {
       </h2>
 
       {/* LISTE DES SEMAINES */}
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-        overflowY: 'auto'
-      }}>
+      <div
+        ref={scrollContainerRef}
+        className="sidebar-semaines-scroll"
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+          overflowY: 'auto',
+          minHeight: 0,
+          paddingRight: '6px',
+          boxSizing: 'border-box',
+        }}
+      >
         {loading ? (
           <div style={{
             textAlign: 'center',
@@ -114,12 +138,25 @@ function Sidebar({ semaineActive, onSemaineSelect }) {
               Réessayer
             </button>
           </div>
+        ) : filterSemainesPourAffichage(semaines, filtres).length === 0 ? (
+          <div style={{
+            textAlign: 'center',
+            padding: '16px 8px',
+            color: colors.greyDark,
+            fontSize: fonts.sizes.small,
+            lineHeight: 1.5,
+          }}>
+            Aucune semaine visible.
+            <br />
+            Cochez-en dans Gestion.
+          </div>
         ) : (
-          semaines.map((semaine) => {
+          filterSemainesPourAffichage(semaines, filtres).map((semaine) => {
             const isActive = semaineActive?.id === semaine.id
             return (
               <button
                 key={semaine.id}
+                ref={isActive ? activeButtonRef : null}
                 onClick={() => onSemaineSelect(semaine)}
                 style={{
                   width: '100%',
@@ -181,6 +218,30 @@ function Sidebar({ semaineActive, onSemaineSelect }) {
       >
         Quitter
       </button>
+
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .sidebar-semaines-scroll {
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;
+            scrollbar-color: #6376c7 #e8ecf8;
+          }
+          .sidebar-semaines-scroll::-webkit-scrollbar {
+            width: 6px;
+          }
+          .sidebar-semaines-scroll::-webkit-scrollbar-track {
+            background: #e8ecf8;
+            border-radius: 4px;
+          }
+          .sidebar-semaines-scroll::-webkit-scrollbar-thumb {
+            background: #6376c7;
+            border-radius: 4px;
+          }
+          .sidebar-semaines-scroll::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+          }
+        `
+      }} />
     </div>
   )
 }

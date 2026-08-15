@@ -12,53 +12,51 @@ export default function PanneauCreationClasse({ ecole, semaineId, onClose, onSuc
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
+  const classeExisteDeja = (nom) => {
+    const normalise = (s) => String(s || '').trim().toLowerCase()
+    const cible = normalise(nom)
+    return ecole.classes?.some((c) => normalise(c.nom_salle) === cible)
+  }
+
   const handleSubmit = async () => {
     if (!nomSalle.trim()) return setError('Le numéro de salle est requis')
-    if (!niveau) return setError('Le niveau est requis')
+    //if (!niveau) return setError('Le niveau est requis')
 
-    console.log('Envoi:', { nom_salle: nomSalle.trim(), niveau_code: niveau })
-
+    if (classeExisteDeja(nomSalle)) {
+      return setError(`La salle « ${nomSalle.trim()} » existe déjà pour ${ecole.nom}.`)
+    }
+  
     setLoading(true)
     setError(null)
-
+  
     try {
-      // Check for duplicate class name before creating
-      let existingClasses = []
-      try {
-        const checkRes = await fetch(`${API_URL}/semaines/${semaineId}/ecoles/${ecole.cle}/classes`)
-        if (checkRes.ok) {
-          existingClasses = await checkRes.json()
-        }
-      } catch {
-        // Si l'endpoint échoue, on laisse passer et le backend gèrera le doublon
-      }
-
-      // Check for duplicate nom_salle (case-insensitive, trimmed)
-      const duplicateExists = existingClasses.some(c =>
-        c.nom_salle.trim().toLowerCase() === nomSalle.trim().toLowerCase()
-      )
-
-      if (duplicateExists) {
-        throw new Error('Une classe avec ce numéro de salle existe déjà dans cette école.')
-      }
-
-      // If no duplicate, proceed with creation
-      const res = await fetch(`${API_URL}/semaines/${semaineId}/ecoles/${ecole.cle}/classes`, {
+      const url = `${API_URL}/semaines/${semaineId}/ecoles/${ecole.cle}/classes`
+      console.log('URL:', url)
+      
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nom_salle: nomSalle.trim(), niveau_code: niveau })
       })
-
+  
+      console.log('Status:', res.status)
+      const data = await res.json()
+      console.log('Response:', data)
+  
       if (!res.ok) {
-        const data = await res.json()
         throw new Error(data.detail || 'Erreur lors de la création')
       }
 
+      if (data.existing) {
+        throw new Error(`La salle « ${data.nom_salle || nomSalle.trim()} » existe déjà pour ${ecole.nom}.`)
+      }
+  
+      setLoading(false)
       onSuccess()
       onClose()
     } catch (err) {
+      console.error('Erreur:', err)
       setError(err.message)
-    } finally {
       setLoading(false)
     }
   }

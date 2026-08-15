@@ -17,20 +17,19 @@ function WelcomePage({ onSemaineSelect }) {
     onSemaineSelect(semaine)
   }
 
-  const handleQuit = () => {
-    if (window.confirm('Voulez-vous vraiment quitter l\'application ?')) {
-      window.close()
-    }
-  }
 
   return (
     <div style={{
       display: 'flex',
-      minHeight: '100vh',
+      height: '100vh',
+      overflow: 'hidden',
       fontFamily: fonts.family
     }}>
       {/* SIDEBAR GAUCHE */}
-      <Sidebar onSemaineSelect={onSemaineSelect} />
+      <Sidebar
+        semaineActive={selectedSemaine}
+        onSemaineSelect={handleSemaineClick}
+      />
 
       {/* CONTENU PRINCIPAL DROITE */}
       <div style={{
@@ -41,7 +40,7 @@ function WelcomePage({ onSemaineSelect }) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: '100vh'
+        height: '100vh'
       }}>
         {/* TITRE PRINCIPAL */}
         <h1 style={{

@@ -35,6 +35,7 @@ export const colors = {
     ecole_c_ci: { color: '#8b5cf6', bg: '#f3e8ff' },
     morning: { color: '#ef4444', bg: '#fef2f2' },
     premium_cs: { color: '#06b6d4', bg: '#ecfeff' },
+    premium_cs_2: { color: '#0d9488', bg: '#f0fdfa' },
     premium_ci: { color: '#f97316', bg: '#fff7ed' },
   },
 
